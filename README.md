@@ -1,45 +1,52 @@
-# Applying Denoising Diffusion Model on MNIST dataset
+# Applying Denoising Diffusion Model on MNIST Dataset (Improved Version)
 
+<p align="center">
+  <img src="./figures/original_images.png" alt="original MNIST images" width="400" height="auto"><br>
+  <em>Example images from the MNIST dataset</em>
+</p>
 
-<p><img src="./figures/original_images.png" alt="original MNIST images" width="400" height="auto"><br>
-<em>10 example images from the MNIST dataset</em></p>
+| Seed = 1 | Seed = 2 |
+| :---: | :---: |
+| ![](./figures/reverse_diffusion_3.gif) | ![](./figures/reverse_diffusion_5.gif) |
 
-Seed = 1           |  Seed = 2
-:-------------------------:|:-------------------------:
-![](./figures/reverse_diffusion_3.gif)  |  ![](./figures/reverse_diffusion_5.gif)
-<em>Diffusion model trained on MNIST generating images</em>
+<p align="center">
+  <em>Diffusion model trained on MNIST generating images</em>
+</p>
 
+## Key Improvements & Customizations
+This repository contains an enhanced implementation of the Denoising Diffusion Probabilistic Model (DDPM) applied to the MNIST dataset, featuring the following advanced modifications:
+- **Fourier Embedding:** Used for capturing high-frequency features more effectively in the diffusion time-step and spatial coordinates.
+- **Custom U-Net Architecture:** A tailored and optimized neural network backbone redesigned specifically for stable MNIST generation.
+- **Cosine Schedule:** Replaced the standard linear noise schedule with an improved Cosine variance schedule to reduce redundant noise steps and improve image quality.
+- **Learned Variance:** Implemented learned reverse process variance by optimizing both mean and variance parameterized as `variance_type="learned_range"`.
+- **Hybrid Loss:** Optimizes training using a weighted combination of simple loss and variational lower bound loss: $L_{\text{hybrid}} = L_{\text{simple}} + \lambda L_{\text{vlb}}$.
 
 ## Forward Diffusion Process 
 
-<p><img src="./figures/noisy_images.png" alt="original MNIST images" width="400" height="auto"><br>
-<em>Images after 200 timesteps applying Gaussian noise</em></p>
+<p align="center">
+  <img src="./figures/noisy_images.png" alt="noisy images" width="400" height="auto"><br>
+  <em>Images after applying Gaussian noise over timesteps</em>
+</p>
 
-The forward process is a Markov chain of sequentially adding Gaussian noise for $T$ timesteps to the sample image  $x_0$ &sim; $q(x)$, resulting in a sequence of noisy samples $x_1, ..., x_T$. The step size is controlled by a variance schedule β<sub>t</sub>.
+The forward process is a Markov chain of sequentially adding Gaussian noise for $T$ timesteps to the sample image $x_0 \sim q(x)$, resulting in a sequence of noisy samples $x_1, ..., x_T$. The step size is controlled by the improved Cosine variance schedule $\beta_t$.
 
-<p style="margin-left: 60px;">
-<img src="./figures/eq1.jpg" alt="original MNIST images" width="600" height="auto"></p>
+## Reverse Diffusion Process & Image Labeling
 
-## Reverse Diffusion process
+Correctly reversing the noising process leads to a recreation of the true sample image. We train our custom U-Net model $p_\theta$ to approximate this conditional probability.
 
-Correctly reversing above noising process would lead to a recreation of the true sample image. However, that would require $q(x_{t-1}|x_{t})$ for which we'd need the entire dataset. Thus, we train a model $p$&theta; approximating this conditional probability. Running the reverse diffusion process then looks like this:  
+### Generated Digits & Ordered Labeling
+Below are sample generated images representing handwritten digits. During the sampling process, the generated images are labeled and sorted sequentially from 0 to 9 according to their respective classes to easily verify the model's generation quality across all digits.
 
-<p style="margin-left: 60px;">
-<img src="./figures/eq2.jpg" alt="original MNIST images" width="600" height="auto"></p>
-
-From a sufficiently trained model we can then input random Gaussian noise to generate new images resembling the original dataset. Sample generated images are depicted below representing handwritten digits.  
-
-<p>
-<img src="./figures/generated_images.png" alt="original MNIST images" width="600" height="auto"></p>
+<p align="center">
+  <img src="./figures/generated_images.png" alt="generated MNIST images" width="600" height="auto">
+</p>
 
 ## Training 
 
-To train the model yourself you can run `train.py` with following arguments `-e [num_epochs] -l [learning_rate] -b [batch_size]`. Training for 5 epochs took around 3 hours on my machine, you can find according checkpoint file in `./models/checkpoint_5ep.pth`.
+To train the model yourself with these improvements, you can run `train.py` with the following arguments:
 
-## References
+```bash
+python train.py -e [num_epochs] -l [learning_rate] -b [batch_size]
+```
 
-+ [Paper](https://arxiv.org/pdf/2006.11239.pdf) introducing DDPM
-
-+ Nice [Blog post](https://lilianweng.github.io/posts/2021-07-11-diffusion-models/) explaining DDPM
-
-+ DDPM Python [library](https://huggingface.co/docs/diffusers/v0.17.1/api/schedulers/ddpm)
+Training for 5 epochs takes around 3 hours depending on your GPU. You can find the corresponding checkpoint file in `checkpoint_5ep.pth` (managed via Git LFS).
